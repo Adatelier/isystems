@@ -389,3 +389,62 @@ body.type-detail .isys-pdp-param-search:focus-visible,body.type-detail .isys-pdp
    z-index:1;
  }
 }
+
+/* v11: secondary product actions share one outlined block. */
+body.type-detail .isy-cmp-detail-actions{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:8px 14px;
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  margin:16px 0!important;
+  padding:12px 14px!important;
+  border:1px solid var(--isys-pdp-border,var(--isys-ui-border,#e3e5e8))!important;
+  border-radius:var(--isys-pdp-radius,var(--isys-ui-card-radius,6px));
+  background:var(--isys-pdp-surface,#fff);
+}
+body.type-detail .isy-cmp-detail-actions>.isy-cmp-action-item,
+body.type-detail .isy-cmp-detail-actions>.isy-cmp-detail-action-item{
+  flex:0 0 auto;
+  margin:0!important;
+  padding:0!important;
+  list-style:none;
+  float:none!important;
+}
+body.type-detail .isy-cmp-detail-actions .isy-cmp-native-action,
+body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action{
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  width:auto!important;
+  max-width:none!important;
+  min-height:32px;
+  margin:0!important;
+  padding:5px 0!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  border-radius:0;
+  color:inherit;
+  font-family:inherit;
+  font-size:13px;
+  font-weight:500;
+  line-height:1.35;
+  white-space:nowrap;
+  text-decoration:none;
+}
+body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action svg{width:17px;height:17px;flex:none}
+body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action:hover,
+body.type-detail .isy-cmp-detail-actions .isy-cmp-native-action:hover,
+body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action[aria-pressed=true]{
+  color:var(--isys-pdp-accent,var(--color-primary,#264e6b));
+}
+@media(max-width:767px){
+  body.type-detail .isy-cmp-detail-actions{gap:6px 12px;padding:10px 12px!important}
+  body.type-detail .isy-cmp-detail-actions .isy-cmp-native-action,
+  body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action{font-size:12px;min-height:36px}
+}
