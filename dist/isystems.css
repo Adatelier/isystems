@@ -375,3 +375,17 @@ body.type-detail .isys-pdp-param-search:focus-visible,body.type-detail .isys-pdp
  body.type-detail .isys-pdp-param-heading{font-size:19px}
  body.type-detail .isys-pdp-description-layout{gap:18px}
 }
+
+/* v10: follow the right-hand purchase content with the complete native product gallery. */
+@media(min-width:992px){
+ body.type-detail .isys-pdp-sticky-row{align-items:flex-start!important;overflow:visible!important}
+ body.type-detail .isys-pdp-sticky-unclip{overflow:visible!important}
+ body.type-detail .isys-pdp-sticky-gallery{
+   position:sticky!important;
+   top:var(--isys-gallery-top,24px)!important;
+   align-self:flex-start!important;
+   height:auto!important;
+   min-height:0;
+   z-index:1;
+ }
+}
