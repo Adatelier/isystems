@@ -448,3 +448,77 @@ body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action[a
   body.type-detail .isy-cmp-detail-actions .isy-cmp-native-action,
   body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action{font-size:12px;min-height:36px}
 }
+
+/* v12: one focused purchase panel and consistent native secondary actions. */
+body.type-detail .isys-pdp-purchase-panel{
+  box-sizing:border-box;
+  width:100%;max-width:100%;min-width:0;
+  display:flex;flex-direction:column;align-items:stretch;
+  gap:12px;
+  padding:20px!important;
+  margin:16px 0!important;
+  background:var(--isys-pdp-soft,#f7f8f9);
+  border:1px solid var(--isys-pdp-border,#e3e5e8)!important;
+  border-radius:var(--isys-pdp-radius,6px);
+}
+body.type-detail .isys-pdp-purchase-panel .isys-pdp-price-block{
+  border:0!important;padding:0!important;margin:0!important;
+}
+body.type-detail .isys-pdp-purchase-panel .isys-pdp-price-main{
+  font-size:clamp(28px,2.4vw,36px);line-height:1.15;font-weight:700;
+}
+body.type-detail .isys-pdp-purchase-panel .isys-pdp-price-secondary{
+  font-size:13px;font-weight:400;line-height:1.5;
+}
+body.type-detail .isys-pdp-purchase-panel .isys-pdp-availability{
+  margin-block:0;line-height:1.45;font-weight:500;
+}
+body.type-detail .isys-pdp-purchase-panel .isys-pdp-buy{
+  margin:0!important;padding-top:14px;
+  border-top:1px solid var(--isys-pdp-border,#e3e5e8);
+  gap:10px;align-items:stretch;flex-wrap:wrap;
+}
+body.type-detail .isys-pdp-purchase-panel .isys-pdp-buy .isys-pdp-quantity{
+  background:var(--isys-pdp-surface,#fff);min-height:48px;
+}
+body.type-detail .isys-pdp-purchase-panel .isys-pdp-buy .isys-pdp-cta{
+  min-height:48px;flex:1 1 175px;
+}
+body.type-detail .isy-cmp-detail-actions .isy-cmp-native-action,
+body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action{
+  appearance:none!important;
+  display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
+  gap:6px!important;padding:6px 0!important;margin:0!important;
+  min-height:36px!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  background:transparent!important;
+  font-family:var(--isy-action-font-family,inherit)!important;
+  font-size:var(--isy-action-font-size,13px)!important;
+  font-weight:var(--isy-action-font-weight,400)!important;
+  line-height:1.35!important;letter-spacing:var(--isy-action-letter-spacing,normal)!important;
+  text-transform:var(--isy-action-text-transform,none)!important;
+  color:var(--isy-action-color,inherit)!important;
+  text-decoration:none!important;vertical-align:middle!important;
+}
+body.type-detail .isy-cmp-detail-actions .isy-cmp-native-action:before{
+  position:static!important;float:none!important;margin:0!important;flex:none;
+}
+body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action:before,
+body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action:after{content:none!important;display:none!important}
+body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action svg{
+  width:1.25em!important;height:1.25em!important;stroke-width:1.65;flex:none;display:block;
+}
+body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action span{
+  display:inline!important;position:static!important;width:auto!important;height:auto!important;clip-path:none!important;
+  font:inherit!important;color:inherit!important;white-space:nowrap;
+}
+body.type-detail .isy-cmp-detail-actions .isy-cmp-native-action:hover,
+body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action:hover,
+body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action[aria-pressed=true]{
+  color:var(--isys-pdp-accent,var(--color-primary,#264e6b))!important;
+}
+@media(max-width:767px){
+  body.type-detail .isys-pdp-purchase-panel{padding:14px!important;gap:10px}
+  body.type-detail .isys-pdp-purchase-panel .isys-pdp-buy .isys-pdp-cta{flex-basis:145px}
+  body.type-detail .isy-cmp-detail-actions .isy-cmp-native-action,
+  body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action{min-height:40px!important}
+}
