@@ -512,6 +512,48 @@ function highlights(table,info,short,form){
    else info.append(host);
  }
 }
+let stickyGallery=null,stickyHeader=null,stickyObserver=null;
+function updateGalleryOffset(){
+ if(!stickyGallery?.isConnected)return;
+ let offset=20;
+ if(stickyHeader?.isConnected){
+   const parts=[stickyHeader,...stickyHeader.querySelectorAll('.header-top,.header-bottom,.navigation-wrapper,.navigation-buttons,.top-navigation-bar,.header-inner')];
+   for(const el of parts){
+     const s=getComputedStyle(el),r=el.getBoundingClientRect();
+     if((s.position==='fixed'||s.position==='sticky')&&r.height>0&&r.top<=Math.max(0,parseFloat(s.top)||0)+2&&r.bottom>0&&r.bottom<window.innerHeight*.55)offset=Math.max(offset,Math.ceil(r.bottom)+16);
+   }
+ }
+ const height=stickyGallery.getBoundingClientRect().height;
+ const top=Math.min(offset,Math.max(16,window.innerHeight-height-16));
+ stickyGallery.style.setProperty('--isys-gallery-top',top+'px');
+}
+function setupStickyGallery(gallery,info){
+ if(!gallery||!info||gallery.contains(info)||info.contains(gallery))return;
+ let row=gallery.parentElement;
+ while(row&&!row.contains(info))row=row.parentElement;
+ if(!row||row===document.body||row===document.documentElement||!row.closest('#product-detail-form,.p-detail-inner,.p-detail,.p-detail-wrapper'))return;
+ const branch=el=>{while(el&&el.parentElement!==row)el=el.parentElement;return el;};
+ const left=branch(gallery),right=branch(info);
+ if(!left||!right||left===right)return;
+ if(stickyGallery!==left){
+   stickyGallery?.classList.remove(P+'sticky-gallery');
+   for(const el of document.querySelectorAll('.'+P+'sticky-row,.'+P+'sticky-unclip'))el.classList.remove(P+'sticky-row',P+'sticky-unclip');
+   stickyObserver?.disconnect();
+   stickyGallery=left;stickyHeader=document.querySelector('#header');
+   mark(row,'sticky-row');mark(left,'sticky-gallery');
+   // A non-scrolling overflow wrapper otherwise becomes the sticky containing scrollport.
+   for(let el=row;el&&el!==document.body;el=el.parentElement){
+     if(!el.closest('#product-detail-form,.p-detail-inner,.p-detail,.p-detail-wrapper,#content,.content-wrapper'))break;
+     const s=getComputedStyle(el);
+     if(/hidden|auto|scroll/.test(s.overflowX+' '+s.overflowY)&&el.scrollHeight<=el.clientHeight+2&&el.scrollWidth<=el.clientWidth+2)mark(el,'sticky-unclip');
+   }
+   if(typeof ResizeObserver==='function'){
+     stickyObserver=new ResizeObserver(updateGalleryOffset);stickyObserver.observe(left);
+     if(stickyHeader)stickyObserver.observe(stickyHeader);
+   }
+ }
+ updateGalleryOffset();
+}
 function setupBuy(){
  const form=document.querySelector('#product-detail-form');
  const info=document.querySelector('.p-detail-inner .p-info-wrapper,.p-info-wrapper');
@@ -522,6 +564,7 @@ function setupBuy(){
  if(short){short.classList.toggle(P+'empty',!hasContent(short));mark(short,'short');}
  const gallery=document.querySelector('.p-detail-inner .p-image-wrapper,.p-detail-inner .p-image,.p-image-wrapper');mark(gallery,'gallery');
  const detail=document.querySelector('.p-detail-inner');mark(detail,'hero');
+ setupStickyGallery(gallery,info);
  const nativeBuy=q(info,'.add-to-cart')||q(form,'.add-to-cart');
  const mainButton=q(nativeBuy,'.add-to-cart-button,.btn-conversion,button[type="submit"]')||q(info,'.add-to-cart-button');
  if(nativeBuy&&mainButton){mark(nativeBuy,'buy');mark(mainButton,'cta');mark(q(nativeBuy,'.quantity'), 'quantity');}
@@ -545,7 +588,10 @@ function setupBuy(){
  highlights(table,info,short,form);
 }
 function start(){if(!document.body.classList.contains('type-detail')&&!document.querySelector('#product-detail-form'))return;
- setupBuy();let timer;
+ setupBuy();let timer,stickyFrame=0;
+ const scheduleSticky=()=>{if(!stickyFrame)stickyFrame=requestAnimationFrame(()=>{stickyFrame=0;updateGalleryOffset();});};
+ window.addEventListener('scroll',scheduleSticky,{passive:true});
+ window.addEventListener('resize',scheduleSticky,{passive:true});
  const schedule=()=>{clearTimeout(timer);timer=setTimeout(setupBuy,120);};
  for(const ev of ['ShoptetDOMPageContentLoaded','ShoptetDOMPageMoreProductsLoaded','ShoptetVariantChange','ShoptetDOMCartContentLoaded'])document.addEventListener(ev,schedule);
  if(window.jQuery)window.jQuery(document).on('ShoptetDOMPageContentLoaded ShoptetVariantChange ShoptetDOMCartContentLoaded',schedule);
