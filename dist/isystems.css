@@ -157,3 +157,15 @@ a:hover>.isystems-category-icon{opacity:1}
 @media(max-width:767px){
   #header .isy-cmp-actions{gap:4px}
 }
+
+/* v5: align the whole action cluster to the right edge, not to the search field. */
+#header .isy-cmp-actions,
+#header .navigation-buttons:has(.isy-cmp-actions){
+  margin-inline-start:auto!important;
+  margin-inline-end:0!important;
+  justify-self:end!important;
+}
+#header .isy-cmp-actions{
+  justify-content:flex-end!important;
+  flex:0 0 auto!important;
+}
