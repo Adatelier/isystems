@@ -473,8 +473,16 @@ body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action:a
 body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action svg{
   width:var(--isy-action-icon-width,16px)!important;
   height:var(--isy-action-icon-height,16px)!important;
-  stroke-width:1.75;flex:none;display:block;
+  stroke-width:.9!important;flex:none;display:block;
   color:var(--isy-action-icon-color,currentColor);
+}
+/* v14: match the fine outline and optical size of the native Shoptet action icons.
+   Keep the outer SVG dimensions so the label baseline stays aligned. */
+body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action svg path{
+  stroke-width:.9!important;
+  transform-box:view-box;
+  transform-origin:center;
+  transform:scale(.62);
 }
 body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action.isy-cmp-absolute-action-icon svg{
   position:absolute;top:var(--isy-action-icon-top,auto);right:var(--isy-action-icon-right,auto);
