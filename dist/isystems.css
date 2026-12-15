@@ -113,3 +113,47 @@ a:hover>.isystems-category-icon{opacity:1}
   #header .isy-cmp-header svg{width:20px;height:20px}
   .products .isy-cmp-toggle.isy-cmp-image-toggle,.products-block .isy-cmp-toggle.isy-cmp-image-toggle{top:calc(var(--isy-image-top,0px) + 5px);right:calc(var(--isy-image-right,0px) + 5px)}
 }
+
+/* v4: account, comparison and cart are siblings in one native header flex flow. */
+#header .isy-cmp-actions{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:8px;
+  min-width:0;
+  width:max-content;
+  max-width:100%;
+  flex-shrink:0;
+  white-space:nowrap;
+}
+#header .isy-cmp-actions>.isy-cmp-native-item,
+#header .isy-cmp-actions .isy-cmp-native-item{
+  position:relative!important;
+  inset:auto!important;
+  transform:none!important;
+  float:none!important;
+  margin:0!important;
+  align-self:center!important;
+  flex-shrink:0!important;
+}
+#header .isy-cmp-actions>.isy-cmp-native-item,
+#header .isy-cmp-actions>.isy-cmp-header,
+#header .isy-cmp-actions>.isy-cmp-header-item{
+  order:0!important;
+  flex:0 0 auto!important;
+}
+#header .isy-cmp-actions .isy-cmp-header{
+  position:relative!important;
+  inset:auto!important;
+  transform:none!important;
+  float:none!important;
+  align-self:center!important;
+  margin:0!important;
+  flex:0 0 auto!important;
+}
+#header .isy-cmp-actions>.isy-cmp-header-item{padding:0!important;margin:0!important}
+@media(max-width:767px){
+  #header .isy-cmp-actions{gap:4px}
+}
