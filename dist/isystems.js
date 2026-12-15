@@ -330,3 +330,57 @@ function scan(){menu();for(const card of document.querySelectorAll('.products .p
 function start(){scan();let timer;const schedule=()=>{clearTimeout(timer);timer=setTimeout(scan,100);};for(const e of ['ShoptetDOMPageContentLoaded','ShoptetDOMPageMoreProductsLoaded','ShoptetDOMCartContentLoaded'])document.addEventListener(e,schedule);if(window.jQuery)window.jQuery(document).on('ShoptetDOMPageContentLoaded ShoptetDOMPageMoreProductsLoaded ShoptetDOMCartContentLoaded',schedule);new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&!n.closest('.isys-tech-grid,.isystems-category-icon,.isys-tech-popup,[class^="isy-cmp-"]'))))schedule();}).observe(document.body,{childList:true,subtree:true});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
+
+
+/* iSystems v6: show all informational top-bar links on desktop. */
+(()=>{
+'use strict';
+if(window.__isysTopLinksV1)return;window.__isysTopLinksV1=true;
+const required=['/kontakty/','/o-nas/','/referencie/','/obchodne-podmienky/'];
+const cls='isys-top-links', rootClass='isys-top-links-root';
+const normalize=s=>String(s||'').replace(/\s+/g,' ').trim();
+const pathOf=a=>{try{return new URL(a.href,location.href).pathname.replace(/\/?$/,'/');}catch{return '';}};
+const isLink=a=>{const href=a.getAttribute('href')||'';return !a.closest('.'+cls)&&normalize(a.textContent)&&!href.startsWith('#')&&/^https?:$/.test(a.protocol);};
+const anchors=root=>[...root.querySelectorAll('a[href]')].filter(isLink);
+const containsRequired=root=>required.every(p=>anchors(root).some(a=>pathOf(a)===p));
+function findRoot(){
+ const bars=[...document.querySelectorAll('.top-navigation-bar,.top-navigation,.header-top,#top-navigation')];
+ const known=[...document.querySelectorAll('.top-navigation-menu')];
+ for(const root of known)if(containsRequired(root)&&!root.querySelector('a[href^="tel:"],a[href^="mailto:"],form'))return root;
+ for(const bar of bars){
+   const first=anchors(bar).find(a=>pathOf(a)===required[0]);
+   for(let p=first?.parentElement;p&&p!==bar;p=p.parentElement){
+     if(!containsRequired(p))continue;
+     if(!p.querySelector('a[href^="tel:"],a[href^="mailto:"],form')&&!p.querySelector('.navigation-buttons,.search,.site-name'))return p;
+   }
+ }
+ return null;
+}
+function render(){
+ const root=findRoot();if(!root)return;
+ const existing=[...root.children].find(e=>e.classList.contains(cls));
+ const seen=new Set(), links=anchors(root).filter(a=>{const key=a.href;if(seen.has(key))return false;seen.add(key);return true;});
+ if(links.length<required.length)return;
+ const signature=JSON.stringify(links.map(a=>[a.href,normalize(a.textContent),a.target,a.getAttribute('aria-current')]));
+ if(existing?.dataset.signature===signature)return;
+ const sample=links.find(a=>a.getClientRects().length)||links[0];
+ const style=getComputedStyle(sample);
+ const flat=document.createElement(root.matches('ul,ol')?'li':'nav');
+ flat.className=cls;flat.dataset.signature=signature;flat.setAttribute('aria-label','Informačné menu');
+ for(const prop of ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','textTransform','color'])flat.style[prop]=style[prop];
+ for(const source of links){
+   const a=document.createElement('a');a.href=source.href;a.textContent=normalize(source.textContent);
+   for(const name of ['target','rel','title','aria-current'])if(source.hasAttribute(name))a.setAttribute(name,source.getAttribute(name));
+   if(a.target==='_blank'&&!a.rel)a.rel='noopener';
+   flat.append(a);
+ }
+ if(existing)existing.replaceWith(flat);else root.append(flat);
+ root.classList.add(rootClass);
+}
+function start(){render();let timer;const schedule=()=>{clearTimeout(timer);timer=setTimeout(render,100);};
+ document.addEventListener('ShoptetDOMPageContentLoaded',schedule);
+ window.addEventListener('resize',schedule,{passive:true});
+ new MutationObserver(records=>{if(records.some(r=>r.target.nodeType===1&&r.target.closest('.top-navigation-bar,.top-navigation-menu,.top-navigation,.header-top,#top-navigation')&&[...r.addedNodes].some(n=>n.nodeType===1&&!n.classList.contains(cls))))schedule();}).observe(document.body,{childList:true,subtree:true});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
