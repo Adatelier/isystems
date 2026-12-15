@@ -169,3 +169,51 @@ a:hover>.isystems-category-icon{opacity:1}
   justify-content:flex-end!important;
   flex:0 0 auto!important;
 }
+
+/* v6: flat informational navigation; native dropdown stays available on small screens. */
+.isys-top-links{display:none!important}
+@media(min-width:992px){
+  .isys-top-links-root{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:flex-end!important;
+    flex:1 1 auto!important;
+    width:auto!important;
+    max-width:none!important;
+    min-width:0!important;
+    overflow:visible!important;
+  }
+  .isys-top-links-root>:not(.isys-top-links){display:none!important}
+  .isys-top-links-root>.isys-top-links{
+    display:flex!important;
+    align-items:center;
+    justify-content:flex-end;
+    flex-wrap:wrap;
+    gap:4px 18px;
+    width:auto!important;
+    max-width:100%;
+    margin:0!important;
+    padding:0!important;
+    position:static!important;
+    list-style:none;
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+  }
+  .isys-top-links-root>.isys-top-links>a{
+    display:inline-flex!important;
+    align-items:center;
+    white-space:nowrap;
+    position:static!important;
+    padding:0!important;
+    margin:0!important;
+    font:inherit;
+    letter-spacing:inherit;
+    text-transform:inherit;
+    color:inherit;
+    text-decoration:none;
+    background:transparent;
+  }
+  .isys-top-links-root>.isys-top-links>a:hover,
+  .isys-top-links-root>.isys-top-links>a:focus-visible{text-decoration:underline}
+}
