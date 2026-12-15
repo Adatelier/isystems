@@ -88,23 +88,78 @@
     };
     imagePositions.set(a,position);imageObserver?.observe(a);position();
   }
+  // Keep the native Shoptet controls in one flow layout, not independent absolute offsets.
   function placeHeader(){
     const header=document.querySelector('#header');if(!header)return;
     const nav=header.querySelector('.navigation-buttons');
-    const isLogin=el=>el.matches('.login-toggle,.top-nav-button-login,.navigation-button-login,[data-testid="signin"],[data-testid="loginButton"],[data-target="login"],[href="#login"],[href="/prihlasenie/"],[href="/klient/"]')||/^(prihlásenie|prihlásiť sa|môj účet|moje konto)$/i.test(norm(el.textContent)||norm(el.getAttribute('aria-label')));
-    const find=scope=>scope&&[...scope.querySelectorAll('button,a,[role="button"]')].find(el=>isLogin(el)&&el.getClientRects().length&&!el.closest('.login-window,.login-wrapper,#login,.popup-widget'));
-    const login=find(nav)||find(header);
-    if(!nav&&!login)return;
+    const excluded='.login-window,.login-wrapper,#login,.popup-widget,.cart-widget,.cart-widget-content,.top-navigation-bar .dropdown-menu';
+    const visible=el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'&&!el.closest(excluded);
+    const isLogin=el=>el.matches('.login-toggle,.top-nav-button-login,.navigation-button-login,[data-testid="signin"],[data-testid="loginButton"],[data-target="login"],[data-target="account"],[href="#login"],[href="/prihlasenie/"],[href="/klient/"]')||/^(prihlásenie|prihlásiť sa|môj účet|moje konto|account)$/i.test(norm(el.textContent)||norm(el.getAttribute('aria-label')));
+    const isCart=el=>el.matches('.cart-count,.cart-button,.navigation-button-cart,[data-testid="headerCart"],[data-testid="cart"],[data-target="cart"],[href="#cart"],[href="/kosik/"]')||/^nákupný košík\b/i.test(norm(el.textContent)||norm(el.getAttribute('aria-label')));
+    const find=(scope,predicate)=>scope&&[...scope.querySelectorAll('button,a,[role="button"]')].find(el=>predicate(el)&&visible(el));
+    const login=find(nav,isLogin)||find(header,isLogin);
+    const cart=find(nav,isCart)||find(header,isCart);
+    if(!nav&&!login&&!cart)return;
     let b=header.querySelector('.'+PREFIX+'header');
     if(!b){b=button('',open,PREFIX+'header');b.append(icon(),make('span',PREFIX+'count'));b.title='Porovnanie produktov';}
-    if(login){
-      let target=login;
-      if(nav?.contains(login)){while(target.parentElement!==nav&&target.parentElement&&target.parentElement!==header)target=target.parentElement;}
-      if(target.parentElement?.matches('ul,ol')){let li=b.closest('li.'+PREFIX+'header-item');if(!li){li=make('li',PREFIX+'header-item');li.append(b);}if(li.nextElementSibling!==target)target.before(li);}
-      else{const old=b.closest('li.'+PREFIX+'header-item');if(b.nextElementSibling!==target||b.parentElement!==target.parentElement)target.before(b);old?.remove();}
-      const s=getComputedStyle(login);b.style.setProperty('--isy-header-color',s.color);
-      const h=login.getBoundingClientRect().height;if(h)b.style.setProperty('--isy-header-size',Math.min(48,Math.max(36,h))+'px');
-    }else if(nav&&b.parentElement!==nav){const old=b.closest('li.'+PREFIX+'header-item');nav.append(b);old?.remove();}
+    // Use the existing navigation container where possible, keeping its native selectors.
+    const childOf=(el,parent)=>{while(el&&el.parentElement!==parent)el=el.parentElement;return el;};
+    const group=nav||login?.parentElement||cart?.parentElement;
+    if(!group)return;
+    const safeUnit=el=>{
+      if(!el)return null;
+      if(group.contains(el)){
+        const unit=childOf(el,group);
+        // Do not relocate a wrapper containing both account and cart.
+        if(unit&&!(login&&cart&&unit.contains(login)&&unit.contains(cart)))return unit;
+        return el;
+      }
+      // Move only an existing dedicated control (or single-control list item).
+      const li=el.parentElement;
+      return li?.matches('li')&&li.querySelectorAll('button,a,[role="button"]').length===1?li:el;
+    };
+    if(login&&cart&&login!==cart){
+      let host=group;
+      let accountUnit=safeUnit(login),cartUnit=safeUnit(cart);
+      // A shared native inner wrapper can stay intact; use it as the flex host.
+      if(group.contains(login)&&group.contains(cart)){
+        const l=childOf(login,group),k=childOf(cart,group);
+        if(l&&l===k){
+          let common=login.parentElement;
+          while(common&&!common.contains(cart))common=common.parentElement;
+          if(common&&common!==header){
+            host=common;accountUnit=childOf(login,host);cartUnit=childOf(cart,host);
+          }
+        }
+      }
+      if(accountUnit&&cartUnit&&accountUnit!==cartUnit){
+        for(const old of header.querySelectorAll('.'+PREFIX+'actions'))if(old!==host)old.classList.remove(PREFIX+'actions');
+        host.classList.add(PREFIX+'actions');
+        for(const el of [accountUnit,cartUnit,login,cart])el.classList.add(PREFIX+'native-item');
+        accountUnit.classList.add(PREFIX+'account-item');cartUnit.classList.add(PREFIX+'cart-item');
+        let compareUnit=b;
+        if(host.matches('ul,ol')){
+          let li=b.closest('li.'+PREFIX+'header-item');
+          if(!li){li=make('li',PREFIX+'header-item');li.append(b);}
+          compareUnit=li;
+        }else if(b.parentElement?.matches('li.'+PREFIX+'header-item')){
+          const old=b.parentElement;b.remove();old.remove();
+        }
+        // Keep the three nodes contiguous; moving the original nodes preserves listeners and IDs.
+        if(accountUnit.parentElement!==host)host.append(accountUnit);
+        if(cartUnit.parentElement!==host)host.append(cartUnit);
+        if(compareUnit.parentElement!==host||compareUnit.nextElementSibling!==accountUnit)accountUnit.before(compareUnit);
+        if(accountUnit.nextElementSibling!==cartUnit)accountUnit.after(cartUnit);
+        const s=getComputedStyle(login);b.style.setProperty('--isy-header-color',s.color);
+        const h=login.getBoundingClientRect().height;if(h)b.style.setProperty('--isy-header-size',Math.min(48,Math.max(36,h))+'px');
+        return;
+      }
+    }
+    // A mobile/header variant may omit a control. Do not force hidden controls to appear.
+    const anchor=login||cart;
+    if(anchor&&anchor.parentElement&&!anchor.parentElement.matches('ul,ol')){
+      if(b.nextElementSibling!==anchor||b.parentElement!==anchor.parentElement)anchor.before(b);
+    }else if(b.parentElement!==group)group.append(b);
   }
   function enhance(){
     readTheme();
