@@ -170,7 +170,50 @@
       const name=norm(card.querySelector('.name,.p-name')?.textContent)||norm(a.textContent)||norm(a.querySelector('img')?.alt);if(!name)continue;
       const b=toggleButton({url:u,name,image:srcOf(card.querySelector('.image img,.p-image img')),category:listing()});placeImageToggle(card,b);
     }
-    if(document.body.classList.contains('type-detail')){const box=document.querySelector('.p-info-wrapper');const h=box?.querySelector('h1')||document.querySelector('#content h1');if(box&&h&&!box.querySelector('.'+PREFIX+'toggle')){const b=toggleButton({url:url(location.href),name:norm(h.textContent),image:srcOf(document.querySelector('.p-image img,.p-image-wrapper img')),category:category(document,location.href)});const anchor=box.querySelector('.p-tools,.add-to-cart');if(anchor)anchor.after(b);else box.append(b);}}
+    if(document.body.classList.contains('type-detail')){
+      const box=document.querySelector('.p-detail-inner .p-info-wrapper,.p-info-wrapper');
+      const h=box?.querySelector('h1')||document.querySelector('#content h1');
+      if(box&&h){
+        const form=box.closest('#product-detail-form')||document.querySelector('#product-detail-form');
+        const scope=form||box;
+        const askSelector='a[href*=":otazka"],a[href*=":dotaz"],a[data-target="question"],.link-icon.chat,.link-icon.question';
+        const watchSelector='a[href*=":strazit-cenu"],a[href*=":hlidat-cenu"],a[href*=":strazit"],a[data-target="watchdog"],.link-icon.watchdog';
+        const ask=box.querySelector(askSelector)||scope.querySelector(askSelector);
+        const watch=box.querySelector(watchSelector)||scope.querySelector(watchSelector);
+        const actions=[ask,watch].filter(Boolean);
+        let b=scope.querySelector('.'+PREFIX+'toggle:not(.'+PREFIX+'image-toggle)')||box.querySelector('.'+PREFIX+'toggle:not(.'+PREFIX+'image-toggle)');
+        if(!b)b=toggleButton({url:url(location.href),name:norm(h.textContent),image:srcOf(document.querySelector('.p-image img,.p-image-wrapper img')),category:category(document,location.href)});
+        b.classList.add(PREFIX+'detail-action');
+        if(actions.length){
+          let host=actions[0].parentElement;
+          while(host&&!actions.every(a=>host.contains(a)))host=host.parentElement;
+          const nativeTools=actions[0].closest('.p-tools,.p-detail-tools,.social-buttons,.p-tools-wrapper');
+          if(nativeTools&&actions.every(a=>nativeTools.contains(a)))host=nativeTools;
+          if(host&&host!==scope&&host!==box&&!host.matches('form,table,tbody,tr,td,th')){
+            const branch=el=>{while(el&&el.parentElement!==host)el=el.parentElement;return el;};
+            const units=actions.map(branch).filter(Boolean);
+            // Keep native action nodes and their event handlers; insert only our own button.
+            const last=units.sort((a,z)=>a===z?0:a.compareDocumentPosition(z)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1).at(-1);
+            host.classList.add(PREFIX+'detail-actions');
+            for(const a of actions)a.classList.add(PREFIX+'native-action');
+            for(const unit of units)unit.classList.add(PREFIX+'action-item');
+            if(host.matches('ul,ol')){
+              let li=b.closest('li.'+PREFIX+'detail-action-item');
+              if(!li){li=make('li',PREFIX+'detail-action-item');li.append(b);}
+              if(li.previousElementSibling!==last||li.parentElement!==host)last.after(li);
+            }else{
+              const oldLi=b.closest('li.'+PREFIX+'detail-action-item');
+              if(b.previousElementSibling!==last||b.parentElement!==host)last.after(b);
+              oldLi?.remove();
+            }
+          }else if(!b.isConnected){const anchor=box.querySelector('.p-tools,.add-to-cart');if(anchor)anchor.after(b);else box.append(b);}
+        }else if(!b.isConnected){
+          const tools=box.querySelector('.p-tools,.p-detail-tools');
+          if(tools&&!tools.matches('ul,ol')){tools.classList.add(PREFIX+'detail-actions');tools.append(b);}
+          else{const anchor=box.querySelector('.add-to-cart');if(anchor)anchor.after(b);else box.append(b);}
+        }
+      }
+    }
     placeHeader();
     syncButtons();
   }
