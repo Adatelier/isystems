@@ -196,6 +196,14 @@
             const last=units.sort((a,z)=>a===z?0:a.compareDocumentPosition(z)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1).at(-1);
             host.classList.add(PREFIX+'detail-actions');
             for(const a of actions)a.classList.add(PREFIX+'native-action');
+            // Preserve the actual visual identity of the native action links.
+            const reference=ask||watch;
+            if(reference){
+              const style=getComputedStyle(reference);
+              for(const [prop,value] of [['font-size',style.fontSize],['font-weight',style.fontWeight],['font-family',style.fontFamily],['letter-spacing',style.letterSpacing],['text-transform',style.textTransform],['color',style.color]]){
+                if(value)host.style.setProperty('--isy-action-'+prop,value);
+              }
+            }
             for(const unit of units)unit.classList.add(PREFIX+'action-item');
             if(host.matches('ul,ol')){
               let li=b.closest('li.'+PREFIX+'detail-action-item');
@@ -597,6 +605,48 @@ function setupStickyGallery(gallery,info){
  }
  updateGalleryOffset();
 }
+function groupPurchase(info,form,nativeBuy,price){
+ if(!info||!nativeBuy)return;
+ const final=q(info,'.price-final')||q(form,'.price-final');
+ if(!final)return;
+ // Prefer the native price wrapper containing both VAT-inclusive and VAT-exclusive values.
+ let priceNode=final.closest('.p-final-price-wrapper,.p-price,.prices,.p-price-wrapper')||price||final;
+ if(!info.contains(priceNode))return;
+ const secondary=q(info,'.price-additional');
+ if(secondary&&!priceNode.contains(secondary)){
+   let p=priceNode.parentElement;
+   while(p&&p!==info&&!p.contains(secondary))p=p.parentElement;
+   if(p&&p!==info&&!p.contains(nativeBuy)&&!p.querySelector('h1,.p-short-description,.isys-pdp-highlights,.p-tools'))priceNode=p;
+ }
+ const status=q(info,'.availability-wrapper,.availability-value,.availability,.p-availability,[data-testid="productAvailability"]');
+ let availability=status?.closest('.availability-wrapper,.p-availability,.availability-row,.availability')||status;
+ // Keep the stock quantity with the original availability message.
+ if(availability&&availability.parentElement!==info&&availability.parentElement?.querySelector('.availability-amount,.availability-count,.stock-amount')&&!availability.parentElement.contains(nativeBuy)&&!availability.parentElement.contains(priceNode))availability=availability.parentElement;
+ const nodes=[priceNode,availability,nativeBuy].filter(e=>e&&info.contains(e));
+ let parent=nodes[0].parentElement;
+ while(parent&&!nodes.every(e=>parent.contains(e)))parent=parent.parentElement;
+ if(!parent||!info.contains(parent))return;
+ const dangerous='h1,.p-short-description,.short-description,.isys-pdp-highlights,.p-tools,.isy-cmp-detail-actions,.p-image-wrapper,.p-image,.products,form';
+ const previous=parent.closest('.'+P+'purchase-panel');
+ if(previous&&nodes.every(n=>previous.contains(n)))return;
+ // Reuse a dedicated native purchase container when it already holds all required controls.
+ if(parent!==info&&!parent.matches('table,tbody,tr,td,th,ul,ol,form')&&!parent.querySelector(dangerous)&&(!form||!form.contains(parent)||nodes.every(n=>n.closest('form')===form))){
+   mark(parent,'purchase-panel');parent.setAttribute('role','group');parent.setAttribute('aria-label','Cena, dostupnosť a nákup');
+   return;
+ }
+ if(parent.matches('table,tbody,tr,td,th,ul,ol,select'))return;
+ const branch=el=>{while(el&&el.parentElement!==parent)el=el.parentElement;return el;};
+ const units=[...new Set(nodes.map(branch).filter(Boolean))];
+ if(!units.length)return;
+ const children=[...parent.children], indices=units.map(el=>children.indexOf(el));
+ const range=children.slice(Math.min(...indices),Math.max(...indices)+1);
+ // Do not move unrelated sections, native forms, or the short description.
+ if(range.some(el=>el.matches(dangerous)||el.querySelector(dangerous)))return;
+ const panel=make('div','purchase-panel');panel.setAttribute('role','group');panel.setAttribute('aria-label','Cena, dostupnosť a nákup');
+ range[0].before(panel);
+ // Move original DOM nodes, never clone prices or inputs. Their native form and listeners remain intact.
+ for(const el of range)panel.append(el);
+}
 function setupBuy(){
  const form=document.querySelector('#product-detail-form');
  const info=document.querySelector('.p-detail-inner .p-info-wrapper,.p-info-wrapper');
@@ -629,6 +679,7 @@ function setupBuy(){
  const table=parameterTable();
  setupParameters(table);
  highlights(table,info,short,form);
+ groupPurchase(info,form,nativeBuy,price);
 }
 function start(){if(!document.body.classList.contains('type-detail')&&!document.querySelector('#product-detail-form'))return;
  setupBuy();let timer,stickyFrame=0;
