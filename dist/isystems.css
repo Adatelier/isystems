@@ -217,3 +217,35 @@ a:hover>.isystems-category-icon{opacity:1}
   .isys-top-links-root>.isys-top-links>a:hover,
   .isys-top-links-root>.isys-top-links>a:focus-visible{text-decoration:underline}
 }
+
+/* v7: support on the left, information links at the far right of the top bar. */
+@media(min-width:992px){
+  .isys-top-row{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:24px;
+  }
+  .isys-top-row>.isys-top-support{
+    flex:0 0 auto!important;
+    margin-inline-end:auto!important;
+  }
+  .isys-top-row>.isys-top-menu-branch,
+  .isys-top-links-root{
+    margin-inline-start:auto!important;
+    margin-inline-end:0!important;
+    justify-self:end!important;
+    text-align:right;
+  }
+  .isys-top-row>.isys-top-menu-branch{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:flex-end!important;
+    flex:1 1 auto!important;
+    min-width:0!important;
+  }
+  .isys-top-row .isys-top-links-root{
+    justify-content:flex-end!important;
+  }
+}
