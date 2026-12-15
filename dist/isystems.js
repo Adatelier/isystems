@@ -1,4 +1,4 @@
-/* iSystems | Shoptet product comparison | v1 */
+/* iSystems | Shoptet product comparison | v2 theme-aware */
 (() => {
   'use strict';
   if (window.__isystemsCompareV1) return;
@@ -58,19 +58,68 @@
     detail(selected).then(p=>{if(!items.includes(selected))return;const group=selected.category?.group||p.category.group;if(group&&items.some(x=>x!==selected&&x.category?.group&&x.category.group!==group)){remove(selected.url);toast('Tento produkt patrí do inej hlavnej kategórie.');return;}selected.name=p.name||selected.name;selected.image=p.image||selected.image;selected.category={...p.category,...Object.fromEntries(Object.entries(selected.category||{}).filter(([,v])=>v)),group};persist();}).catch(()=>{});
   }
   function toggleButton(item){const b=button('',()=>toggle(item),PREFIX+'toggle');b.dataset.isyCmpUrl=item.url;b.append(icon(),make('span','','Porovnať'));b.setAttribute('aria-pressed','false');return b;}
+  // Match the existing Shoptet card and conversion button instead of imposing a new theme.
+  let themeCard=null, themeCTA=null;
+  function readTheme(){
+    const card=document.querySelector('.products .product .p,.products-block .product .p,.products .product');
+    const cta=card?.querySelector('.btn-conversion,.btn-cart,.add-to-cart-button')||card?.querySelector('.p-tools .btn-primary,.p-tools .btn')||document.querySelector('#product-detail-form .add-to-cart-button,.p-info-wrapper .btn-conversion');
+    if(card===themeCard&&cta===themeCTA)return;
+    themeCard=card;themeCTA=cta;
+    const root=document.documentElement.style, set=(key,value)=>{if(value)root.setProperty('--isys-ui-'+key,value);};
+    const opaque=value=>value&&value!=='transparent'&&!/^rgba\([^)]*,\s*0(?:\.0+)?\s*\)$/.test(value);
+    if(card){const s=getComputedStyle(card);set('card-radius',s.borderRadius);set('radius',s.borderRadius);set('ink',s.color);if(opaque(s.backgroundColor))set('surface',s.backgroundColor);if(s.borderTopStyle!=='none'&&parseFloat(s.borderTopWidth)>0&&opaque(s.borderTopColor))set('border',s.borderTopColor);}
+    if(cta){const s=getComputedStyle(cta);set('radius',s.borderRadius);if(opaque(s.backgroundColor)){set('accent',s.backgroundColor);set('on-accent',s.color);} }
+  }
+  const imagePositions=new WeakMap();
+  const imageObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const entry of entries)imagePositions.get(entry.target)?.();}):null;
+  function placeImageToggle(card,b){
+    const a=card.querySelector('a.image[href],.p-image a[href]');
+    if(!a||!a.parentElement){card.append(b);return;}
+    const host=a.parentElement;
+    if(getComputedStyle(host).position==='static')host.classList.add(PREFIX+'image-host');
+    b.classList.add(PREFIX+'image-toggle');
+    host.append(b);
+    const position=()=>{
+      if(!a.isConnected||!b.isConnected)return;
+      const h=host.getBoundingClientRect(),r=a.getBoundingClientRect();
+      if(!r.width||!r.height)return;
+      b.style.setProperty('--isy-image-top',Math.max(0,r.top-h.top-host.clientTop)+'px');
+      b.style.setProperty('--isy-image-right',Math.max(0,host.clientWidth-(r.right-h.left-host.clientLeft))+'px');
+    };
+    imagePositions.set(a,position);imageObserver?.observe(a);position();
+  }
+  function placeHeader(){
+    const header=document.querySelector('#header');if(!header)return;
+    const nav=header.querySelector('.navigation-buttons');
+    const isLogin=el=>el.matches('.login-toggle,.top-nav-button-login,.navigation-button-login,[data-testid="signin"],[data-testid="loginButton"],[data-target="login"],[href="#login"],[href="/prihlasenie/"],[href="/klient/"]')||/^(prihlásenie|prihlásiť sa|môj účet|moje konto)$/i.test(norm(el.textContent)||norm(el.getAttribute('aria-label')));
+    const find=scope=>scope&&[...scope.querySelectorAll('button,a,[role="button"]')].find(el=>isLogin(el)&&el.getClientRects().length&&!el.closest('.login-window,.login-wrapper,#login,.popup-widget'));
+    const login=find(nav)||find(header);
+    if(!nav&&!login)return;
+    let b=header.querySelector('.'+PREFIX+'header');
+    if(!b){b=button('',open,PREFIX+'header');b.append(icon(),make('span',PREFIX+'count'));b.title='Porovnanie produktov';}
+    if(login){
+      let target=login;
+      if(nav?.contains(login)){while(target.parentElement!==nav&&target.parentElement&&target.parentElement!==header)target=target.parentElement;}
+      if(target.parentElement?.matches('ul,ol')){let li=b.closest('li.'+PREFIX+'header-item');if(!li){li=make('li',PREFIX+'header-item');li.append(b);}if(li.nextElementSibling!==target)target.before(li);}
+      else{const old=b.closest('li.'+PREFIX+'header-item');if(b.nextElementSibling!==target||b.parentElement!==target.parentElement)target.before(b);old?.remove();}
+      const s=getComputedStyle(login);b.style.setProperty('--isy-header-color',s.color);
+      const h=login.getBoundingClientRect().height;if(h)b.style.setProperty('--isy-header-size',Math.min(48,Math.max(36,h))+'px');
+    }else if(nav&&b.parentElement!==nav){const old=b.closest('li.'+PREFIX+'header-item');nav.append(b);old?.remove();}
+  }
   function enhance(){
+    readTheme();
     for(const card of document.querySelectorAll('.products .product .p,[id^="products-"] .product .p,.products .product')){
       if(card.matches('.product')&&card.querySelector('.p'))continue;
       if(card.querySelector('.'+PREFIX+'toggle'))continue;
       const a=card.querySelector('a.name[href],.p-name a[href],a.image[href]');const u=a&&url(a.getAttribute('href'));if(!u)continue;
       const name=norm(card.querySelector('.name,.p-name')?.textContent)||norm(a.textContent)||norm(a.querySelector('img')?.alt);if(!name)continue;
-      const b=toggleButton({url:u,name,image:srcOf(card.querySelector('.image img,.p-image img')),category:listing()});card.append(b);
+      const b=toggleButton({url:u,name,image:srcOf(card.querySelector('.image img,.p-image img')),category:listing()});placeImageToggle(card,b);
     }
     if(document.body.classList.contains('type-detail')){const box=document.querySelector('.p-info-wrapper');const h=box?.querySelector('h1')||document.querySelector('#content h1');if(box&&h&&!box.querySelector('.'+PREFIX+'toggle')){const b=toggleButton({url:url(location.href),name:norm(h.textContent),image:srcOf(document.querySelector('.p-image img,.p-image-wrapper img')),category:category(document,location.href)});const anchor=box.querySelector('.p-tools,.add-to-cart');if(anchor)anchor.after(b);else box.append(b);}}
-    const nav=document.querySelector('#header .navigation-buttons');if(nav&&!nav.querySelector('.'+PREFIX+'header')){const b=button('',open,PREFIX+'header');b.append(icon(),make('span',PREFIX+'count'));b.title='Porovnanie produktov';const cart=nav.querySelector('.cart-count,.cart-button');if(cart?.parentElement===nav)nav.insertBefore(b,cart);else nav.append(b);}
+    placeHeader();
     syncButtons();
   }
-  function syncButtons(){for(const b of document.querySelectorAll('[data-isy-cmp-url]')){const on=items.some(x=>x.url===b.dataset.isyCmpUrl);b.setAttribute('aria-pressed',String(on));const s=b.querySelector('span');if(s)s.textContent=on?'V porovnaní':'Porovnať';}for(const b of document.querySelectorAll('.'+PREFIX+'header')){b.setAttribute('aria-label','Porovnanie produktov: '+items.length);const n=b.querySelector('.'+PREFIX+'count');n.textContent=items.length;n.hidden=!items.length;}}
+  function syncButtons(){for(const b of document.querySelectorAll('[data-isy-cmp-url]')){const on=items.some(x=>x.url===b.dataset.isyCmpUrl);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Odstrániť z porovnania':'Pridať do porovnania');b.title=on?'Odstrániť z porovnania':'Porovnať';const s=b.querySelector('span');if(s)s.textContent=on?'V porovnaní':'Porovnať';}for(const b of document.querySelectorAll('.'+PREFIX+'header')){b.setAttribute('aria-label','Porovnanie produktov: '+items.length);const n=b.querySelector('.'+PREFIX+'count');n.textContent=items.length;n.hidden=!items.length;}}
   function sync(){syncButtons();if(!bar){bar=make('aside',PREFIX+'bar');bar.setAttribute('aria-label','Vybrané produkty na porovnanie');document.body.append(bar);}bar.hidden=!items.length||!!dialog?.open;bar.replaceChildren();if(items.length){const title=make('div',PREFIX+'bar-title');title.append(make('strong','','Porovnanie'),make('small','',items.length+' / '+MAX+' produktov'));const slots=make('div',PREFIX+'slots');for(let i=0;i<MAX;i++){const slot=make('div',PREFIX+'slot'),p=items[i];if(p){const a=link(p.url,'');a.title=p.name;a.setAttribute('aria-label',p.name);if(p.image)a.append(image(p.image));else a.append(make('span','',String(i+1)));const x=button('×',()=>remove(p.url),PREFIX+'remove');x.setAttribute('aria-label','Odstrániť '+p.name);slot.append(a,x);}else slot.append(make('span','','+'));slots.append(slot);}const go=button('Porovnať ('+items.length+')',open,PREFIX+'primary');go.disabled=items.length<2;bar.append(title,slots,button('Vymazať',clear,PREFIX+'text'),go);}if(dialog?.open)render();}
   function open(){if(!dialog){dialog=make('dialog',PREFIX+'dialog');dialog.setAttribute('aria-label','Porovnanie produktov');dialog.addEventListener('close',()=>{seq++;if(bar)bar.hidden=!items.length;if(previousFocus?.isConnected)previousFocus.focus();});document.body.append(dialog);}if(!dialog.open){previousFocus=document.activeElement;dialog.showModal();if(bar)bar.hidden=true;}render();}
   function section(label){const k=fold(label);if(/cena|dostupnost|sklad|kod produktu|vyrobca|znacka/.test(k))return 'Základné informácie';if(/rozlisen|objektiv|ohnisk|senzor|suhol|prisvit|nocn|zoom|obraz|video|wdr|fps|snimac/.test(k))return 'Obraz a snímanie';if(/siet|wi.fi|ethernet|poe|protokol|port|konektiv|bluetooth|onvif|rozhrani/.test(k))return 'Konektivita a rozhrania';if(/napaj|prikon|spotreb|napatie|bateri|akumulator/.test(k))return 'Napájanie';if(/rozmer|hmotnost|kryti|odolnos|teplot|material|montaz|farba|ip[0-9]/.test(k))return 'Konštrukcia a montáž';return 'Ďalšie technické a filtračné parametre';}
@@ -89,7 +138,7 @@
     checkbox.addEventListener('change',()=>{onlyDiff=checkbox.checked;apply();});apply();
   }
   function installCSS(){}
-  function start(){installCSS();enhance();sync();let timer;const schedule=()=>{clearTimeout(timer);timer=setTimeout(enhance,90);};for(const ev of ['ShoptetDOMPageContentLoaded','ShoptetDOMPageMoreProductsLoaded','ShoptetDOMCartContentLoaded'])document.addEventListener(ev,schedule);if(window.jQuery)window.jQuery(document).on('ShoptetDOMPageContentLoaded ShoptetDOMPageMoreProductsLoaded ShoptetDOMCartContentLoaded',schedule);new MutationObserver(records=>{if(records.some(r=>r.target.nodeType===1&&!r.target.closest('.isy-cmp-bar,.isy-cmp-dialog,.isy-cmp-toggle,.isy-cmp-header,.isy-cmp-notice')&&[...r.addedNodes].some(n=>n.nodeType===1&&!String(n.className).includes(PREFIX))))schedule();}).observe(document.body,{childList:true,subtree:true});}
+  function start(){installCSS();enhance();sync();let timer;const schedule=()=>{clearTimeout(timer);timer=setTimeout(enhance,90);};window.addEventListener('resize',schedule,{passive:true});for(const ev of ['ShoptetDOMPageContentLoaded','ShoptetDOMPageMoreProductsLoaded','ShoptetDOMCartContentLoaded'])document.addEventListener(ev,schedule);if(window.jQuery)window.jQuery(document).on('ShoptetDOMPageContentLoaded ShoptetDOMPageMoreProductsLoaded ShoptetDOMCartContentLoaded',schedule);new MutationObserver(records=>{if(records.some(r=>r.target.nodeType===1&&!r.target.closest('.isy-cmp-bar,.isy-cmp-dialog,.isy-cmp-toggle,.isy-cmp-header,.isy-cmp-notice')&&[...r.addedNodes].some(n=>n.nodeType===1&&!String(n.className).includes(PREFIX))))schedule();}).observe(document.body,{childList:true,subtree:true});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 
