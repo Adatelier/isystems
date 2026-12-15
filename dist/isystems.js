@@ -142,7 +142,7 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 
-/* iSystems category navigation and technology tiles, v1 */
+/* iSystems category navigation and technology tiles, v2: camera vocabulary */
 (()=>{
 'use strict';
 if(window.__isystemsExtrasV1)return;window.__isystemsExtrasV1=true;
@@ -163,6 +163,22 @@ const svg=(p)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria
 function sameUrl(s){if(!s)return '';try{const u=new URL(s,location.href);return u.origin===location.origin?u.origin+u.pathname:'';}catch{return '';}}
 function menu(){for(const a of document.querySelectorAll('a[href]')){const u=sameUrl(a.getAttribute('href'));if(!u||!a.closest(menuSelector)||!a.textContent.trim()||a.querySelector('img,.isystems-category-icon'))continue;const slug=new URL(u).pathname.replace(/^\/+|\/+$/g,'');if(!Object.hasOwn(icons,slug))continue;const s=document.createElement('span');s.className='isystems-category-icon';s.setAttribute('aria-hidden','true');s.innerHTML=svg(icons[slug]);a.prepend(s);}}
 const shape={
+zoom:'<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6M7 10h6m-3-3v6"/>',
+sd:'<path d="M7 2h10l4 4v16H3V6l4-4Z M8 2v6m4-6v6m4-6v6M7 17h10"/>',
+microSD:'<path d="M8 3h12v18H5v-8l3-3V3Z M11 3v5m3-5v5m3-5v5M9 17h7"/>',
+ipcam:'<rect x="2.5" y="4" width="13" height="9" rx="1.5"/><circle cx="9" cy="8.5" r="2"/><path d="m15.5 6 5-2v9l-5-2M9 13v4h9m0 0v3m-3 0h6"/>',
+resolution:'<rect x="2" y="4" width="20" height="15" rx="2"/><path d="M6 11V8h3m6 0h3v3M6 12v3h3m6 0h3v-3M8 22h8m-4-3v3"/>',
+daynight:'<path d="M12 3v18M9 7a5 5 0 0 0 0 10M5 5l2 2M2 12h3m0 7 2-2M15 5a8 8 0 0 0 6 13 9 9 0 0 1-6-13Z"/>',
+noise:'<path d="M3 5h18M3 12h18M3 19h18"/><circle cx="8" cy="5" r="2" fill="white"/><circle cx="16" cy="12" r="2" fill="white"/><circle cx="11" cy="19" r="2" fill="white"/>',
+contrast:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor" stroke="none"/>',
+digitalContrast:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18M12 12h9v9h-9zM3 3h9v9H3z" fill="currentColor" stroke="none"/>',
+ethernet:'<path d="M5 3h14v10h-3v3H8v-3H5zM8 3v5m4-5v5m4-5v5M12 16v5m-3 0h6"/>',
+extendedPower:'<path d="M2 5h5v5H2zM17 14h5v5h-5zM7 7h8a3 3 0 0 1 0 6h-6a3 3 0 0 0 0 6h8M13 2l-3 5h4l-3 5"/>',
+hybrid:'<rect x="2" y="5" width="9" height="14" rx="2"/><rect x="13" y="5" width="9" height="14" rx="2"/><circle cx="6.5" cy="12" r="2"/><path d="M15 15c2-3 0-4 3-7 0 3 3 4 2 7"/>',
+ptz:'<path d="M3 8a9 9 0 0 1 18 0v2H3zM6 10v4a6 6 0 0 0 12 0v-4M2 19h6m-6 0 2-2m-2 2 2 2m18-2h-6m6 0-2-2m2 2-2 2"/><circle cx="12" cy="13" r="2"/>',
+black:'<circle cx="12" cy="12" r="8" fill="#222" stroke="#222"/><path d="M8 8h.01" stroke="white" stroke-width="2.5"/>',
+white:'<circle cx="12" cy="12" r="8" fill="#fff" stroke="#9b9b9b"/>',
+tag:'<path d="M3 3h8l10 10-8 8L3 11V3Z"/><circle cx="7.5" cy="7.5" r="1"/>',
 ai:'<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 15l3-6 3 6m-5-2h4"/>',
 moon:'<path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/><path d="M17 3v4m-2-2h4"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
@@ -186,6 +202,27 @@ grid:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M
 info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>'
 };
 const terms=[
+[/^full[\s-]*color[\s-]*starlight$/i,'Full Color','sun','Farebný obraz aj pri veľmi slabom osvetlení. Pri úplnej tme môže byť potrebné doplnkové svetlo.'],
+[/^ai[\s-]*series$/i,'AI Series','ai','Produktový rad s inteligentnou analýzou obrazu. Konkrétne funkcie, napríklad rozlišovanie osôb a vozidiel, závisia od modelu.'],
+[/^e[\s-]*poe$/i,'ePoE','extendedPower','Rozšírené napájanie cez sieťový kábel od Dahua. Umožňuje prenášať dáta aj napájanie na väčšiu vzdialenosť než bežné PoE pri použití kompatibilného vybavenia.'],
+[/^dwdr$/i,'DWDR','digitalContrast','Digitálne vyrovnáva príliš svetlé a tmavé miesta obrazu, aby boli lepšie viditeľné detaily aj pri protisvetle.'],
+[/^wdr$/i,'WDR','contrast','Pomáha zachytiť detaily v tmavých aj jasných častiach záberu súčasne, napríklad pri vchode oproti slnku.'],
+[/^hdr$/i,'HDR','contrast','Rozširuje rozsah zachytených jasov, aby boli lepšie viditeľné svetlé aj tmavé oblasti obrazu.'],
+[/^ip$/i,'IP','ipcam','Sieťová kamera, ktorá prenáša obraz digitálne cez počítačovú sieť. S kompatibilným vybavením možno obraz sledovať aj na diaľku.'],
+[/^(?:day[\s/–-]*night|de[nň][\s/–-]*noc|d\s*\/\s*n|icr)$/i,'Deň/noc','daynight','Kamera sa prispôsobuje denným a nočným svetelným podmienkam. V noci môže prepnúť do citlivejšieho čiernobieleho režimu.'],
+[/^(?:[23]d[\s-]*)?dnr$/i,'DNR','noise','Redukcia digitálneho šumu. Pomáha vytvoriť čistejší obraz, najmä večer a pri slabom svetle.'],
+[/^(?:sd[\s/–-]*micro[\s-]*sd|micro[\s-]*sd(?:hc|xc)?|sd(?:hc|xc)?[\s-]*(?:karta|card)?)$/i,'microSD','microSD','Podpora pamäťovej karty umožňuje ukladať záznam priamo v kamere. Presný typ karty a maximálna kapacita závisia od modelu.'],
+[/^full[\s-]*hd$|^fhd$|^1080p$/i,'Full HD','resolution','Rozlíšenie videa 1920 × 1080 pixelov, približne 2 megapixely. Poskytuje detailnejší obraz než bežné HD.'],
+[/^hd$|^720p$/i,'HD','resolution','Vysoké rozlíšenie obrazu. Pri označení HD ide zvyčajne o 1280 × 720 pixelov; presné rozlíšenie overte v parametroch modelu.'],
+[/^4[\s-]*k$|^uhd$/i,'4K','resolution','Veľmi detailné video, pri kamerách zvyčajne 3840 × 2160 pixelov. Vhodné na zachytenie väčšieho množstva detailov v zábere.'],
+[/^hybrid$/i,'Hybrid','hybrid','Kombinuje viac technológií snímania. Pri hybridnej termokamere ide typicky o klasický obraz a termovíziu; presnú kombináciu uvádza detail produktu.'],
+[/^zoom$|^(?:optick[ýy]|optical|digit[aá]ln[ýy]|digital)[\s-]*zoom$|^\d+(?:[.,]\d+)?\s*[x×]\s*zoom$/i,'Zoom','zoom','Umožňuje priblížiť vzdialené objekty. Optický zoom využíva objektív, digitálny zväčšuje výrez obrazu. Typ a rozsah priblíženia závisia od kamery.'],
+[/^ptz$/i,'PTZ','ptz','Kameru možno na diaľku otáčať, nakláňať a približovať obraz. Rozsah pohybu a typ zoomu závisia od modelu.'],
+[/^mikrof[oó]n$|^microphone$/i,'Mikrofón','mic','Kamera podporuje snímanie zvuku. Či má vstavaný mikrofón alebo potrebuje externý mikrofón, uvádza špecifikácia produktu.'],
+[/^(?:[cč]ierna|black)(?:[\s-]*(?:farba|color|colour))?$/i,'Čierna','black','Kamera je v čiernom farebnom vyhotovení.'],
+[/^(?:biela|white)(?:[\s-]*(?:farba|color|colour))?$/i,'Biela','white','Kamera je v bielom farebnom vyhotovení.'],
+[/^termov[ií]zia$/i,'Termo','temp','Kamera sníma tepelné žiarenie, takže môže zobraziť teplotné rozdiely aj bez viditeľného svetla. Možnosť presného merania teploty závisí od modelu.'],
+[/^poe(?:\+{1,2})?$/i,'PoE','ethernet','Jediným kompatibilným sieťovým káblom možno prenášať obraz aj napájať kameru. Potrebný je vhodný PoE switch alebo injektor.'],
 [/acu\s*sense/i,'AcuSense','ai','Analytika obrazu Hikvision, ktorá pri podporovaných funkciách pomáha rozlišovať osoby a vozidlá od iných pohybov.'],
 [/color\s*vu/i,'ColorVu','sun','Technológia Hikvision pre farebný obraz pri slabom osvetlení. Podmienky a potreba doplnkového svetla závisia od modelu.'],
 [/dark\s*fighter/i,'DarkFighter','moon','Technológia Hikvision na zlepšenie obrazu pri slabom osvetlení.'],
@@ -214,6 +251,12 @@ const terms=[
 ];
 const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 const norm=s=>String(s||'').replace(/\s+/g,' ').trim();
+function resolveTerm(name){
+ const value=norm(name);
+ const mp=value.match(/^(\d+(?:[.,]\d+)?)\s*(?:mpx?|megapixel(?:ov|y|s)?)$/i);
+ if(mp){const n=mp[1].replace('.',',');return [null,n+' Mpx','resolution','Rozlíšenie snímača približne '+n+' megapixelov. Vyššie rozlíšenie môže zachytiť viac detailov; výsledok ovplyvňuje aj objektív, svetlo a kompresia.'];}
+ return terms.find(t=>t[0].test(value));
+}
 const key='isys-svg-tech-v1:',ttl=3600000,cache=new Map(),queue=[],seen=new WeakMap();let active=0,dialog;
 function parse(doc){const all=[];const add=e=>{if(!e)return;const c=e.cloneNode(true);for(const br of c.querySelectorAll('br'))br.replaceWith(';');for(const li of c.querySelectorAll('li'))li.append(';');for(const t of c.textContent.split(/[,;|\n]+/)){const v=norm(t);if(v&&!all.some(x=>fold(x)===fold(v)))all.push(v);}};
 for(const tr of doc.querySelectorAll('tr')){const cells=[...tr.children].filter(e=>/^(TH|TD)$/.test(e.tagName));if(cells.length>=2&&/^technologi(?:e|a|es|y)$/.test(fold(cells[0].textContent).replace(/:$/,'')))cells.slice(1).forEach(add);}
@@ -223,9 +266,9 @@ function load(url){if(cache.has(url))return cache.get(url);try{const x=JSON.pars
 const p=new Promise((resolve,reject)=>{queue.push({url,resolve,reject});pump();});cache.set(url,p);p.catch(()=>cache.delete(url));return p;}
 function pump(){while(active<3&&queue.length){const job=queue.shift();active++;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);fetch(job.url,{credentials:'same-origin',signal:controller.signal}).then(r=>{if(!r.ok||sameUrl(r.url)!==job.url)throw Error('Product unavailable');return r.text();}).then(html=>{const doc=new DOMParser().parseFromString(html,'text/html');if(!doc.querySelector('#product-detail-form,.p-detail-inner,.p-info-wrapper'))throw Error('Not product detail');const v=parse(doc);try{sessionStorage.setItem(key+job.url,JSON.stringify({t:Date.now(),v}));}catch{}job.resolve(v);}).catch(job.reject).finally(()=>{clearTimeout(timeout);active--;pump();});}}
 function popup(name,term){if(!dialog){dialog=document.createElement('dialog');dialog.className='isys-tech-popup';dialog.setAttribute('aria-label','Vysvetlenie technológie');dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});document.body.append(dialog);}
-const close=document.createElement('button');close.type='button';close.className='isys-tech-popup-close';close.textContent='×';close.setAttribute('aria-label','Zavrieť');close.onclick=()=>dialog.close();const h=document.createElement('h2');h.textContent=name;const p=document.createElement('p');p.textContent=term?term[3]:'Tento technický parameter je uvedený pri produkte. Podrobnejšie vysvetlenie môže byť dostupné v technickom slovníku.';const a=document.createElement('a');a.href='/technicke-pojmy/';a.target='_blank';a.rel='noopener';a.textContent='Technické pojmy';dialog.replaceChildren(close,h,p,a);if(!dialog.open)dialog.showModal();}
+const close=document.createElement('button');close.type='button';close.className='isys-tech-popup-close';close.textContent='×';close.setAttribute('aria-label','Zavrieť');close.onclick=()=>dialog.close();const h=document.createElement('h2');h.textContent=name;const p=document.createElement('p');p.textContent=term?term[3]:'Pre tento parameter zatiaľ nemáme samostatné vysvetlenie. Jeho presný význam si môžete overiť v technických údajoch produktu alebo v slovníku.';const a=document.createElement('a');a.href='/technicke-pojmy/';a.target='_blank';a.rel='noopener';a.textContent='Technické pojmy';dialog.replaceChildren(close,h,p,a);if(!dialog.open)dialog.showModal();}
 function render(card,values){const image=card.querySelector('a.image');if(!image||!values.length||card.querySelector('.isys-tech-grid'))return;const grid=document.createElement('div');grid.className='isys-tech-grid';grid.setAttribute('aria-label','Technológie produktu');
-for(const name of values){const term=terms.find(t=>t[0].test(name));const b=document.createElement('button');b.type='button';b.className='isys-tech-icon';b.dataset.techName=name;b.title=name;b.setAttribute('aria-label','Vysvetlenie: '+name);b.innerHTML=svg(shape[term?.[2]||'info']);const s=document.createElement('span');s.textContent=term?.[1]||name;b.append(s);b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();popup(name,term);});grid.append(b);}image.after(grid);}
+for(const name of values){const term=resolveTerm(name);const b=document.createElement('button');b.type='button';b.className='isys-tech-icon';b.dataset.techName=name;b.title=term?name+' — '+term[3]:name;b.setAttribute('aria-label','Vysvetlenie: '+name);b.innerHTML=svg(shape[term?.[2]||'tag']);const s=document.createElement('span');s.textContent=term?.[1]||name;b.append(s);b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();popup(name,term);});grid.append(b);}image.after(grid);}
 function process(card){const a=card.querySelector('a.name[href],a.image[href]');const u=a&&sameUrl(a.getAttribute('href'));if(!u||seen.get(card)===u)return;seen.set(card,u);load(u).then(v=>{if(card.isConnected&&sameUrl(card.querySelector('a.name[href],a.image[href]')?.getAttribute('href'))===u)render(card,v);}).catch(()=>{seen.delete(card);});}
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);process(e.target);}}, {rootMargin:'250px'}):null;
 function scan(){menu();for(const card of document.querySelectorAll('.products .product,.products-block .product')){if(card.querySelector('.isys-tech-grid'))continue;const u=sameUrl(card.querySelector('a.name[href],a.image[href]')?.getAttribute('href'));if(!u||seen.get(card)===u)continue;io?io.observe(card):process(card);}}
