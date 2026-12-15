@@ -403,3 +403,153 @@ function start(){render();let timer;const schedule=()=>{clearTimeout(timer);time
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
+
+
+/* iSystems v9 — product detail UX, preserving Shoptet's native purchase form. */
+(()=>{
+'use strict';
+if(window.__isysDetailUXV1)return;window.__isysDetailUXV1=true;
+const P='isys-pdp-', norm=s=>String(s||'').replace(/\s+/g,' ').trim();
+const fold=s=>norm(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/:\s*$/,'');
+const q=(root,sel)=>root?.querySelector(sel);
+const all=(root,sel)=>[...root.querySelectorAll(sel)];
+const mark=(el,cls)=>{if(el)el.classList.add(P+cls);return el;};
+const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=P+cls;if(text!==undefined)e.textContent=text;return e;};
+const hasContent=el=>!!el&&(!!norm(el.textContent)||!!q(el,'img[src],video,iframe,svg,button,input,select,a[href]'));
+const emptyValue=v=>!v||/^(?:[-–—]+|n\/a|neuveden[eé])$/i.test(v);
+const rowData=table=>all(table,'tr').map(row=>{const cells=[...row.children].filter(e=>e.matches('th,td'));return {row,label:norm(cells[0]?.textContent).replace(/:$/,''),value:norm(cells[1]?.textContent),cells};}).filter(r=>r.cells.length===2&&r.label);
+function parameterTable(){
+ const candidates=all(document,'.extended-description table,.detail-parameters table,table.detail-parameters,.p-detail-parameters table,table.p-detail-parameters,.param-table,[data-testid="productParameters"] table');
+ const headings=all(document,'#description h2,#description h3,#description h4,.extended-description h2,.extended-description h3,.extended-description h4,.p-detail-tabs-wrapper h2,.p-detail-tabs-wrapper h3');
+ for(const h of headings){if(/^(dodatocne|technicke|produktove|dopl[nň]ujuce) parametre$/.test(fold(h.textContent))){
+   let el=h.nextElementSibling;
+   for(let i=0;el&&i<3;i++,el=el.nextElementSibling){const t=el.matches('table')?el:q(el,'table');if(t&&rowData(t).length){mark(h,'param-heading');return t;}}
+ }}
+ return candidates.filter(t=>rowData(t).length>=1&&!t.closest('.isy-cmp-dialog,.products')).sort((a,b)=>rowData(b).length-rowData(a).length)[0]||null;
+}
+function setupParameters(table){
+ if(!table)return;
+ mark(table,'parameters');
+ const parent=table.closest('.extended-description,.detail-parameters,.p-detail-parameters')||table.parentElement;
+ if(parent!==table&&!parent.matches('form,td,th'))mark(parent,'param-section');
+ let heading=parent===table?null:all(parent,'h2,h3,h4').find(h=>/parametr/i.test(h.textContent));
+ if(!heading){
+   const prev=table.previousElementSibling;
+   if(prev?.matches('h2,h3,h4'))heading=prev;
+ }
+ if(heading){mark(heading,'param-heading');if(!heading.id)heading.id='isys-technical-parameters';}
+ else if(!table.id)table.id='isys-technical-parameters';
+ const description=table.closest('.extended-description');
+ if(description&&description.parentElement){
+   const layout=description.parentElement;
+   const basic=[...layout.children].find(e=>e.matches('.basic-description'));
+   if(basic){mark(layout,'description-layout');mark(basic,'description-main');mark(description,'description-params');}
+ }
+ const rows=rowData(table);
+ for(const {cells} of rows){
+   if(cells[0].matches('th')&&!cells[0].hasAttribute('scope'))cells[0].scope='row';
+ }
+ // A search for larger specification tables, leaving the original native rows in place.
+ let tools=table.previousElementSibling;
+ if(!tools?.classList.contains(P+'param-tools'))tools=null;
+ if(rows.length>=12&&!tools){
+   tools=make('div','param-tools');
+   const label=make('label','param-search-label','Nájsť parameter');
+   const input=make('input','param-search');input.type='search';input.placeholder='Napr. rozlíšenie, Wi-Fi, napájanie';input.autocomplete='off';input.id='isys-pdp-param-search';label.htmlFor=input.id;
+   const status=make('span','param-count');status.setAttribute('aria-live','polite');
+   tools.append(label,input,status);table.before(tools);
+   const apply=()=>{const words=fold(input.value).split(/\s+/).filter(Boolean);let n=0;for(const r of rowData(table)){
+     const match=words.every(word=>fold(r.label+' '+r.value).includes(word));r.row.classList.toggle(P+'filtered',!match);if(match)n++;
+   }status.textContent=n+' / '+rowData(table).length+' parametrov';};
+   input.addEventListener('input',apply);apply();
+ }else if(tools){const input=q(tools,'input');if(input)input.dispatchEvent(new Event('input'));}
+}
+const priorities=[
+ [/^(maximalne rozlisenie|rozlisenie|rozlisenie snimaca)$/,'Rozlíšenie'],
+ [/^(objektiv|ohniskova vzdialenost)$/,'Objektív'],
+ [/^(dosah prisvietenia|ir dosah|dosah ir)$/,'Nočné videnie'],
+ [/^(typ pamate|pamatova karta|lokalne ulozisko)$/,'Úložisko'],
+ [/^(prostredie|umiestnenie|stupen krytia|krytie)$/,'Prostredie / krytie'],
+ [/^(wifi specifikacia|wi-fi|wifi|sietove pripojenie)$/,'Wi-Fi'],
+ [/^(kapacita|kapacita disku|vykon|pocet portov|pocet kanalov|napajanie|rozmery)$/,'']
+];
+function highlights(table,info,short,form){
+ if(!table||!info)return;
+ let host=q(info,'.'+P+'highlights');
+ const rows=rowData(table), chosen=[];
+ for(const [rx,label] of priorities){
+   const r=rows.find(x=>rx.test(fold(x.label))&&!emptyValue(x.value)&&x.value.length<=85);
+   if(r&&!chosen.some(x=>x.row===r.row))chosen.push({...r,title:label||r.label});
+   if(chosen.length===4)break;
+ }
+ if(chosen.length<2){host?.remove();return;}
+ const signature=JSON.stringify(chosen.map(r=>[r.title,r.value]));
+ if(host?.dataset.signature===signature)return;
+ if(!host)host=make('section','highlights');
+ host.dataset.signature=signature;host.setAttribute('aria-label','Kľúčové parametre');
+ const title=make('div','highlights-title','Kľúčové parametre');
+ const grid=make('dl','highlights-grid');
+ for(const r of chosen){const item=make('div','highlight');item.append(make('dt','highlight-label',r.title),make('dd','highlight-value',r.value));grid.append(item);}
+ const more=make('button','params-link','Všetky technické parametre');more.type='button';
+ more.addEventListener('click',()=>{
+   // Use the existing description tab if parameters are in an inactive tab.
+   const panel=table.closest('.tab-pane,[role="tabpanel"]');
+   if(panel&&panel.id&&!table.getClientRects().length){
+     const tab=all(document,'a[href],button[data-target],button[aria-controls]').find(el=>el.getAttribute('href')==='#'+panel.id||el.getAttribute('data-target')==='#'+panel.id||el.getAttribute('aria-controls')===panel.id);
+     tab?.click();
+   }
+   const target=table.closest('.'+P+'param-section')||table;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})));
+ });
+ host.replaceChildren(title,grid,more);
+ if(!host.isConnected){
+   const shortValid=short&&hasContent(short)&&short.parentElement===info;
+   const buy=all(info,'.p-final-price-wrapper,.p-price,.prices,.price-final,.availability,.availability-value,.add-to-cart').find(e=>!e.closest('.'+P+'highlights'));
+   let anchor=buy;while(anchor&&anchor.parentElement!==info)anchor=anchor.parentElement;
+   if(shortValid)short.after(host);
+   else if(anchor)anchor.before(host);
+   else if(form&&info.contains(form))form.before(host);
+   else info.append(host);
+ }
+}
+function setupBuy(){
+ const form=document.querySelector('#product-detail-form');
+ const info=document.querySelector('.p-detail-inner .p-info-wrapper,.p-info-wrapper');
+ if(!info)return;
+ mark(info,'info');
+ const heading=q(info,'h1')||document.querySelector('#content h1');mark(heading,'title');
+ const short=q(info,'.p-short-description,.short-description,[data-testid="productShortDescription"]');
+ if(short){short.classList.toggle(P+'empty',!hasContent(short));mark(short,'short');}
+ const gallery=document.querySelector('.p-detail-inner .p-image-wrapper,.p-detail-inner .p-image,.p-image-wrapper');mark(gallery,'gallery');
+ const detail=document.querySelector('.p-detail-inner');mark(detail,'hero');
+ const nativeBuy=q(info,'.add-to-cart')||q(form,'.add-to-cart');
+ const mainButton=q(nativeBuy,'.add-to-cart-button,.btn-conversion,button[type="submit"]')||q(info,'.add-to-cart-button');
+ if(nativeBuy&&mainButton){mark(nativeBuy,'buy');mark(mainButton,'cta');mark(q(nativeBuy,'.quantity'), 'quantity');}
+ const price=q(info,'.p-final-price-wrapper,.p-price,.prices')||q(form,'.p-final-price-wrapper,.p-price,.prices');mark(price,'price-block');
+ for(const el of all(info,'.price-final,.price-additional,.availability-value,.availability,.p-code,.p-manufacturer,.p-tools,.stars-wrapper')){
+   if(el.closest('.products,.isy-cmp-dialog'))continue;
+   if(el.matches('.price-final'))mark(el,'price-main');
+   if(el.matches('.price-additional'))mark(el,'price-secondary');
+   if(el.matches('.availability-value,.availability'))mark(el,'availability');
+   if(el.matches('.p-code,.p-manufacturer,.stars-wrapper'))mark(el,'meta');
+   if(el.matches('.p-tools'))mark(el,'tools');
+ }
+ // Empty placeholder tables / unit-price lines only in the main detail, never hide real variant controls or data.
+ for(const t of all(info,'table'))if(!hasContent(t)&&!t.closest('.'+P+'highlights'))mark(t,'empty');
+ for(const el of all(info,'.price-measure,.price-per-unit,.unit-price,.price-unit,.price-measure-wrapper')){
+   const empty=/^jednotkova cena\s*:?$/.test(fold(el.textContent))&&!q(el,'input,select,button,img');
+   el.classList.toggle(P+'empty',empty);
+ }
+ const table=parameterTable();
+ setupParameters(table);
+ highlights(table,info,short,form);
+}
+function start(){if(!document.body.classList.contains('type-detail')&&!document.querySelector('#product-detail-form'))return;
+ setupBuy();let timer;
+ const schedule=()=>{clearTimeout(timer);timer=setTimeout(setupBuy,120);};
+ for(const ev of ['ShoptetDOMPageContentLoaded','ShoptetDOMPageMoreProductsLoaded','ShoptetVariantChange','ShoptetDOMCartContentLoaded'])document.addEventListener(ev,schedule);
+ if(window.jQuery)window.jQuery(document).on('ShoptetDOMPageContentLoaded ShoptetVariantChange ShoptetDOMCartContentLoaded',schedule);
+ new MutationObserver(rs=>{if(rs.some(r=>r.target.nodeType===1&&!r.target.closest('.'+P+'highlights,.'+P+'param-tools,.isy-cmp-dialog,.isy-cmp-bar')&&[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&!String(n.className).includes(P))))schedule();}).observe(document.body,{childList:true,subtree:true});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
