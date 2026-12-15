@@ -195,16 +195,34 @@
             // Keep native action nodes and their event handlers; insert only our own button.
             const last=units.sort((a,z)=>a===z?0:a.compareDocumentPosition(z)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1).at(-1);
             host.classList.add(PREFIX+'detail-actions');
-            for(const a of actions)a.classList.add(PREFIX+'native-action');
-            // Preserve the actual visual identity of the native action links.
+            // Only style the custom comparison action, using an untouched native link as reference.
             const reference=ask||watch;
             if(reference){
               const style=getComputedStyle(reference);
-              for(const [prop,value] of [['font-size',style.fontSize],['font-weight',style.fontWeight],['font-family',style.fontFamily],['letter-spacing',style.letterSpacing],['text-transform',style.textTransform],['color',style.color]]){
-                if(value)host.style.setProperty('--isy-action-'+prop,value);
-              }
+              const iconNode=reference.querySelector('svg,img,i,[class*="icon-"]:not(a)');
+              const before=getComputedStyle(reference,'::before'),after=getComputedStyle(reference,'::after');
+              const exists=s=>s.content!=='none'&&s.content!=='normal'&&s.content!=='""'&&s.display!=='none';
+              const pseudo=exists(before)?before:exists(after)?after:null;
+              const iconStyle=iconNode?getComputedStyle(iconNode):pseudo;
+              const r=iconNode?.getBoundingClientRect();
+              const size=v=>{const n=parseFloat(v);return Number.isFinite(n)&&n>=8&&n<=64?n:0;};
+              const fontSize=size(iconStyle?.fontSize)||size(style.fontSize)||16;
+              const w=size(r?.width)||size(iconStyle?.width)||fontSize;
+              const h=size(r?.height)||size(iconStyle?.height)||fontSize;
+              const vertical=(style.display.includes('flex')&&style.flexDirection.startsWith('column'))||(!style.display.includes('flex')&&pseudo?.display==='block'&&pseudo.position!=='absolute');
+              const props=['font-family','font-size','font-weight','font-style','line-height','letter-spacing','text-transform','text-decoration-line','color','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-right','margin-bottom','margin-left','border-radius','background-color'];
+              for(const prop of props){const value=style.getPropertyValue(prop);if(value)b.style.setProperty('--isy-action-'+prop,value);}
+              b.style.setProperty('--isy-action-icon-width',w+'px');
+              b.style.setProperty('--isy-action-icon-height',h+'px');
+              b.style.setProperty('--isy-action-direction',vertical?'column':'row');
+              const gap=parseFloat(vertical?iconStyle?.marginBottom:iconStyle?.marginRight);
+              b.style.setProperty('--isy-action-gap',Number.isFinite(gap)&&gap>0?gap+'px':'5px');
+              b.style.setProperty('--isy-action-icon-color',iconStyle?.color||style.color);
+              // When a native icon is absolutely positioned, mirror that layout only on comparison.
+              const absolute=pseudo?.position==='absolute'&&!iconNode;
+              b.classList.toggle(PREFIX+'absolute-action-icon',!!absolute);
+              if(absolute){for(const prop of ['top','right','bottom','left','transform'])b.style.setProperty('--isy-action-icon-'+prop,pseudo.getPropertyValue(prop));}
             }
-            for(const unit of units)unit.classList.add(PREFIX+'action-item');
             if(host.matches('ul,ol')){
               let li=b.closest('li.'+PREFIX+'detail-action-item');
               if(!li){li=make('li',PREFIX+'detail-action-item');li.append(b);}
