@@ -711,3 +711,71 @@ function start(){if(!document.body.classList.contains('type-detail')&&!document.
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
+
+/* iSystem: pin tall filter panels at their lower edge, within the content row. */
+(() => {
+  function initSidebar() {
+    if (!document.body.matches('.type-category, .type-detail') ||
+        document.getElementById('isy-sidebar-style')) return;
+    const style = document.createElement('style');
+    style.id = 'isy-sidebar-style';
+    style.textContent = `
+      @media (min-width: 992px) {
+        body:is(.type-category,.type-detail) .overall-wrapper:has(.isy-pin-sidebar) {
+          overflow-x: clip !important;
+          overflow-y: visible !important;
+        }
+        .content-wrapper-in > aside.sidebar-left:has(> .isy-pin-sidebar) {
+          align-self: stretch;
+        }
+        aside.sidebar-left > .sidebar-inner.isy-pin-sidebar {
+          position: sticky;
+          top: min(var(--isy-menu-top), calc(100vh - var(--isy-menu-height) - 16px));
+          top: min(var(--isy-menu-top), calc(100dvh - var(--isy-menu-height) - 16px));
+        }
+      }`;
+    document.head.appendChild(style);
+    const desktop = matchMedia('(min-width: 992px)');
+    let panel, frame;
+    function measure() {
+      frame = 0;
+      if (!panel?.isConnected || !desktop.matches) return;
+      const height = Math.ceil(panel.getBoundingClientRect().height);
+      if (!height) return;
+      let top = document.body.classList.contains('admin-logged') ? 56 : 16;
+      for (const el of document.querySelectorAll('#header, #header .header-top, #header .header-bottom, .top-navigation-bar, #header .navigation-wrapper')) {
+        const s = getComputedStyle(el);
+        if (s.position !== 'fixed' && s.position !== 'sticky') continue;
+        const r = el.getBoundingClientRect();
+        if (r.height && r.bottom > 0 && r.bottom < innerHeight * .55)
+          top = Math.max(top, Math.ceil(r.bottom) + 16);
+      }
+      panel.style.setProperty('--isy-menu-height', height + 'px');
+      panel.style.setProperty('--isy-menu-top', top + 'px');
+      panel.classList.add('isy-pin-sidebar');
+    }
+    function schedule() {
+      if (!frame && desktop.matches) frame = requestAnimationFrame(measure);
+    }
+    const observer = new ResizeObserver(schedule);
+    function bind() {
+      observer.disconnect();
+      panel = document.querySelector('.content-wrapper-in > aside.sidebar-left > .sidebar-inner');
+      if (!panel || !desktop.matches) return;
+      observer.observe(panel);
+      const header = document.querySelector('#header');
+      if (header) observer.observe(header);
+      schedule();
+    }
+    desktop.addEventListener('change', bind);
+    window.addEventListener('resize', schedule, {passive:true});
+    document.addEventListener('ShoptetDOMPageContentLoaded', bind);
+    new MutationObserver(() => {
+      if (panel && !panel.isConnected) bind();
+      else if (!panel && document.querySelector('aside.sidebar-left > .sidebar-inner')) bind();
+    }).observe(document.body, {subtree:true, childList:true});
+    bind();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSidebar, {once:true});
+  else initSidebar();
+})();
