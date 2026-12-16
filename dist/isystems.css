@@ -504,3 +504,6 @@ body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action[a
   body.type-detail .isys-pdp-purchase-panel{padding:14px!important;gap:10px}
   body.type-detail .isys-pdp-purchase-panel .isys-pdp-buy .isys-pdp-cta{flex-basis:145px}
 }
+
+/* Hide the floating shortcut back to the category list. */
+.header-top > div.categories-button { display: none !important; }
