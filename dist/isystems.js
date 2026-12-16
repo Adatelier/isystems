@@ -781,3 +781,91 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSidebar, {once:true});
   else initSidebar();
 })();
+
+/* Catalogue view preference and Orion cart icon */
+(() => {
+  const key = 'isy.catalog.view';
+  const modes = ['5','4','3','list'];
+  let view = '5';
+  try {
+    const saved = localStorage.getItem(key);
+    if (modes.includes(saved)) view = saved;
+  } catch {}
+  const root = document.documentElement;
+  root.dataset.isyView = view;
+  const style = document.createElement('style');
+  style.textContent = `
+    .isy-views {display:none}
+    .products .p-tools button.add-to-cart-button[data-testid="buttonAddToCart"] > span {
+      position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+    }
+    .products .p-tools button.add-to-cart-button[data-testid="buttonAddToCart"] {
+      align-items:center; justify-content:center; padding-inline:6px; min-width:42px;
+    }
+    .products .p-tools button.add-to-cart-button[data-testid="buttonAddToCart"]::before {
+      content:""; display:block; position:static; flex:none; margin:0; width:24px; height:24px;
+      background:var(--isy-cart-icon,url("https://cdn.myshoptet.com/usr/shoptet.tomashlad.eu/user/documents/extras/orion/img/cart.svg?v6")) center/contain no-repeat;
+      filter:brightness(0) invert(1);
+    }
+    @media(min-width:1200px){
+      #category-header .isy-views {display:flex;align-items:center;gap:3px;margin-left:16px;flex:none}
+      .isy-views button {display:grid;place-items:center;width:36px;height:34px;padding:0;border:1px solid #dce5ef;border-radius:5px;background:white;color:#435368}
+      .isy-views button:hover {color:#2174ca;border-color:#297cdb}
+      .isy-views button[aria-pressed=true] {color:white;background:#297cdb;border-color:#297cdb}
+      .isy-views button:focus-visible {outline:2px solid #143a64;outline-offset:2px}
+      html[data-isy-view="4"] {--isy-column:25%}
+      html[data-isy-view="3"] {--isy-column:calc(100% / 3)}
+      html[data-isy-view="list"] {--isy-column:100%}
+      html[data-isy-view] #products.products-page.products-block > .product {
+        flex:0 0 var(--isy-column,20%);width:var(--isy-column,20%);max-width:var(--isy-column,20%);
+      }
+      html[data-isy-view=list] #products .product .p {flex-direction:row;align-items:center;padding:12px 8px;gap:18px;height:auto;min-height:0}
+      html[data-isy-view=list] #products .p > .image {flex:0 0 158px;width:158px;height:136px;padding:0;margin:0}
+      html[data-isy-view=list] #products .p > .image img {width:100%;height:100%;object-fit:contain}
+      html[data-isy-view=list] #products .p > .p-in {flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 225px;align-items:center;gap:18px;padding:0 10px 0 0}
+      html[data-isy-view=list] #products .p-in-in {align-items:flex-start;text-align:left;min-width:0}
+      html[data-isy-view=list] #products .p-in-in .name {display:block;text-align:left;height:auto;max-height:none;overflow-wrap:anywhere}
+      html[data-isy-view=list] #products .p-bottom {width:100%;margin:0}
+      html[data-isy-view=list] #products .isys-tech-grid {margin-inline:0;justify-content:start}
+      html[data-isy-view=list] #products .p > .isy-cmp-image-toggle {left:8px!important;right:auto!important;top:8px!important}
+    }
+  `;
+  document.head.append(style);
+  function mount(){
+    const header = document.querySelector('#category-header');
+    if (!header || !document.querySelector('#products.products-block') || header.querySelector('.isy-views')) return;
+    const group = document.createElement('div');
+    group.className='isy-views';
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label','Zobrazenie produktov');
+    for (const mode of modes) {
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.title=mode==='list'?'Riadkové zobrazenie':mode==='5'?'5 produktov v riadku':mode+' produkty v riadku';
+      btn.setAttribute('aria-label',btn.title);
+      btn.setAttribute('aria-pressed',String(mode===view));
+      const bars=mode==='list' ? '<path d="M1 3h22M1 9h22M1 15h22" stroke="currentColor" stroke-width="3"/>' :
+        Array.from({length:Number(mode)},(_,i)=>'<rect x="'+(i*25/Number(mode))+'" y="1" width="'+(25/Number(mode)-1.5)+'" height="16" rx=".7"/>').join('');
+      btn.innerHTML='<svg aria-hidden="true" width="22" height="18" viewBox="0 0 24 18" fill="currentColor">'+bars+'</svg>';
+      btn.addEventListener('click',()=>{
+        root.dataset.isyView=view=mode;
+        try {localStorage.setItem(key,mode)} catch {}
+        for (const item of group.children) item.setAttribute('aria-pressed',String(item===btn));
+      });
+      group.append(btn);
+    }
+    header.append(group);
+  }
+  function init(){
+    const cart=document.querySelector('header .cart-count');
+    const icon=cart && getComputedStyle(cart,'::before').backgroundImage;
+    if(icon && icon.startsWith('url(')) root.style.setProperty('--isy-cart-icon',icon);
+    mount();
+    document.addEventListener('ShoptetDOMPageContentLoaded',mount);
+    if(window.jQuery) window.jQuery(document).on('ShoptetDOMPageContentLoaded',mount);
+    const parent=document.querySelector('#category-header')?.parentElement;
+    if(parent) new MutationObserver(mount).observe(parent,{childList:true});
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})();
