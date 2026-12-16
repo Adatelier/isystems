@@ -507,3 +507,13 @@ body.type-detail .isy-cmp-detail-actions .isy-cmp-toggle.isy-cmp-detail-action[a
 
 /* Hide the floating shortcut back to the category list. */
 .header-top > div.categories-button { display: none !important; }
+
+/* Five columns in desktop catalogue grids, preserving list and carousel layouts. */
+@media (min-width: 1200px) {
+  #products.products-page.products-block > .product {
+    width: 20%;
+    max-width: 20%;
+    flex: 0 0 20%;
+    min-width: 0;
+  }
+}
