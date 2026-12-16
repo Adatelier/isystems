@@ -730,6 +730,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         }
         aside.sidebar-left > .sidebar-inner.isy-pin-sidebar {
           position: sticky;
+          /* Keep flyouts above the sticky product gallery and its zoom overlay. */
+          z-index: 10;
           top: min(var(--isy-menu-top), calc(100vh - var(--isy-menu-height) - 16px));
           top: min(var(--isy-menu-top), calc(100dvh - var(--isy-menu-height) - 16px));
         }
